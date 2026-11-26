@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DocuText Studio — Offline Text Editor & Format Converter</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand: #0d9488;
+      --brand-hover: #0f766e;
+      --brand-soft: rgba(13, 148, 136, 0.1);
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --canvas-bg: #e9eef4;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263244;
+      --border-strong: #334155;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --brand: #14b8a6;
+      --brand-hover: #0d9488;
+      --brand-soft: rgba(20, 184, 166, 0.14);
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --canvas-bg: #070b14;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Clean Top Navbar (PhoText inspired) */
+    .topbar {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0d9488, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .offline-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .top-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .icon-btn.active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-brand {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .btn-brand:hover:not(:disabled) {
+      background: var(--brand-hover);
+      border-color: var(--brand-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: transparent;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--danger);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      flex: 1;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* Canvas Area */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      background: var(--canvas-bg);
+      position: relative;
+      min-width: 0;
+    }
+
+    .stage-toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-group {
+      display: flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--brand);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .zoom-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .zoom-pill button {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .zoom-pill span {
+      font-size: 11.5px;
+      font-weight: 600;
+      min-width: 38px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .canvas-scroll {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 20px;
+      position: relative;
+      min-height: 360px;
+      background-image:
+        linear-gradient(45deg, rgba(148,163,184,0.09) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148,163,184,0.09) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.09) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.09) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    .canvas-frame {
+      position: relative;
+      display: inline-block;
+      box-shadow: var(--shadow-md);
+      border-radius: 4px;
+      line-height: 0;
+      touch-action: none;
+    }
+
+    #mainCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    #overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-status {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.84);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Inspector Panel (PhoText-style Clean Sheet) */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      max-height: calc(100vh - 56px);
+    }
+
+    .inspector-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Replacement Text Input Bar (Exact PhoText workflow) */
+    .replace-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .replace-input {
+      flex: 1;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .replace-input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-soft);
+    }
+
+    .ok-btn {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .ok-btn:hover:not(:disabled) { background: var(--brand-hover); }
+    .ok-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Sub-tabs: Font | Style | Effects | Box | Image */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0 8px;
+    }
+
+    .sub-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 11px 4px;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sub-tab.active {
+      color: var(--brand);
+      border-bottom-color: var(--brand);
+    }
+
+    .sub-pane {
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sub-pane.active { display: flex; }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .control-header span:last-child {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brand);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--brand);
+    }
+
+    .color-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-swatch-input {
+      flex: 1;
+      height: 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 2px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    /* Detected Regions List Chip Bar */
+    .scan-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Export Modal (PhoText Style + All 9 Formats) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: modalIn 0.18s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .fmt-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .fmt-chip:hover { border-color: var(--brand); }
+    .fmt-chip.selected {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .modal-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      background: var(--surface-2);
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transition: all 0.22s ease;
+      z-index: 120;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: 1fr; }
+      .inspector {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        max-height: none;
+      }
+      .canvas-scroll {
+        min-height: 290px;
+        max-height: 52vh;
+      }
+      .offline-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Clean Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>
+        </svg>
+      </div>
+      <span class="brand-title">DocuText Studio</span>
+      <span class="offline-pill">অফলাইন • বিজ্ঞাপনমুক্ত</span>
+    </div>
+
+    <div class="top-tools">
+      <label class="btn" for="fileInput" title="ছবি বা ডকুমেন্ট আপলোড করুন">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>আপলোড</span>
+      </label>
+      <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.gif,.ico,.svg,.pdf,image/*,application/pdf" hidden />
+
+      <button class="icon-btn" id="btnSample" title="নমুনা ডকুমেন্ট লোড করুন">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="ডার্ক / লাইট মোড">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnUndo" title="আনডু (Ctrl+Z)" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button class="icon-btn" id="btnRedo" title="রিডু (Ctrl+Y)" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+      </button>
+      <button class="btn btn-brand" id="btnOpenExport">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Document/Image Canvas Stage -->
+    <section class="stage">
+      <div class="stage-toolbar">
+        <div class="mode-group">
+          <button class="mode-btn active" id="toolSelect" title="শনাক্ত করা লেখার বক্সে ক্লিক করে এডিট করুন">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+            ট্যাপ এডিট
+          </button>
+          <button class="mode-btn" id="toolDrawBox" title="যেকোনো লেখার ওপর নিজে বক্স টেনে রিমুভ/রিপ্লেস করুন">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/></svg>
+            বক্স আঁকুন
+          </button>
+          <button class="mode-btn" id="toolBrush" title="ব্রাশ দিয়ে লেখা বা দাগ মুছুন">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+            ব্রাশ ইরেজ
+          </button>
+          <button class="mode-btn" id="toolCrop" title="ছবি ক্রপ করুন">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+            ক্রপ
+          </button>
+        </div>
+
+        <div class="stage-right">
+          <button class="btn" id="btnToggleBoxes" style="padding:4px 9px;font-size:11.5px;">বক্স দেখান</button>
+          <button class="btn" id="btnCompare" style="padding:4px 9px;font-size:11.5px;" title="চেপে ধরে অরিজিনাল দেখুন">অরিজিনাল</button>
+          <div class="zoom-pill">
+            <button id="btnZoomOut" title="জুম আউট">−</button>
+            <span id="zoomLabel">100%</span>
+            <button id="btnZoomIn" title="জুম ইন">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-scroll" id="canvasScroll">
+        <div class="canvas-frame">
+          <canvas id="mainCanvas"></canvas>
+          <canvas id="overlayCanvas"></canvas>
+        </div>
+        <div class="stage-status" id="stageStatus">যেকোনো চিহ্নিত লেখার বক্সে ক্লিক করে সরাসরি পরিবর্তন বা রিমুভ করুন</div>
+      </div>
+    </section>
+
+    <!-- Right PhoText-style Clean Inspector -->
+    <aside class="inspector">
+      <!-- Primary Replacement Text Box -->
+      <div class="inspector-section">
+        <div class="scan-summary">
+          <span id="scanInfo">স্ক্যান সম্পন্ন: 0টি লেখার ব্লক শনাক্ত</span>
+          <button class="btn" id="btnRescan" style="padding:3px 9px;font-size:11.5px;">পুনরায় স্ক্যান</button>
+        </div>
+
+        <div class="control-group">
+          <div class="section-label">
+            <span>Replacement text (পরিবর্তিত লেখা)</span>
+            <span id="selectedBadge" style="color:var(--brand);">কোনো বক্স সিলেক্ট নেই</span>
+          </div>
+          <div class="replace-row">
+            <input type="text" id="replacementInput" class="replace-input" placeholder="বক্সে ক্লিক করে নতুন লেখা লিখুন..." disabled />
+            <button id="btnApplyReplace" class="ok-btn" disabled>OK</button>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn" id="btnAddText">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add text
+          </button>
+          <button class="btn btn-danger" id="btnEraseOnly" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg>
+            শুধু লেখা মুছুন
+          </button>
+        </div>
+      </div>
+
+      <!-- PhoText-style Sub-Tabs -->
+      <nav class="sub-tabs" role="tablist">
+        <button class="sub-tab active" data-pane="font">Font</button>
+        <button class="sub-tab" data-pane="style">Style</button>
+        <button class="sub-tab" data-pane="effects">Effects</button>
+        <button class="sub-tab" data-pane="box">Box</button>
+        <button class="sub-tab" data-pane="image">Image</button>
+      </nav>
+
+      <!-- Pane 1: Font -->
+      <div class="sub-pane active" id="pane-font">
+        <div class="control-group">
+          <div class="control-header">
+            <span>Font size</span>
+            <span id="lblFontSize">24px</span>
+          </div>
+          <input type="range" id="slFontSize" min="10" max="120" value="24" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Font color</span>
+            <button class="btn" id="btnPickColor" style="padding:2px 8px;font-size:11px;">ছবি থেকে রঙ নিন</button>
+          </div>
+          <div class="color-bar">
+            <input type="color" id="inpFontColor" class="color-swatch-input" value="#1e293b" />
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header"><span>Font family</span></div>
+          <select id="selFontFamily">
+            <option value='"Noto Sans Bengali", "Hind Siliguri", Arial, sans-serif'>Sans-Serif (ডকুমেন্ট / আধুনিক)</option>
+            <option value='Georgia, "Noto Serif Bengali", serif'>Serif (বই / প্রিন্ট)</option>
+            <option value='"Courier New", monospace'>Monospace (টাইপরাইটার)</option>
+            <option value='Impact, "Arial Black", sans-serif'>Bold Display (হেডিং)</option>
+          </select>
+        </div>
+
+        <div class="seg-row">
+          <button class="seg-btn" id="btnBold">Bold</button>
+          <button class="seg-btn" id="btnItalic">Italic</button>
+          <button class="seg-btn" id="btnRestoreBox">রিসেট বক্স</button>
+        </div>
+      </div>
+
+      <!-- Pane 2: Style -->
+      <div class="sub-pane" id="pane-style">
+        <div class="control-group">
+          <div class="control-header"><span>Alignment</span></div>
+          <div class="seg-row">
+            <button class="seg-btn active" data-align="left">Left</button>
+            <button class="seg-btn" data-align="center">Center</button>
+            <button class="seg-btn" data-align="right">Right</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Opacity (স্বচ্ছতা)</span>
+            <span id="lblOpacity">96%</span>
+          </div>
+          <input type="range" id="slOpacity" min="30" max="100" value="96" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Rotation (কোণ)</span>
+            <span id="lblRotate">0°</span>
+          </div>
+          <input type="range" id="slRotate" min="-20" max="20" step="0.5" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Vertical Offset (উপরে/নিচে)</span>
+            <span id="lblOffsetY">0px</span>
+          </div>
+          <input type="range" id="slOffsetY" min="-20" max="20" value="0" />
+        </div>
+      </div>
+
+      <!-- Pane 3: Effects (Realistic Paper Blend) -->
+      <div class="sub-pane" id="pane-effects">
+        <div class="control-group">
+          <div class="control-header">
+            <span>Softness / Print Blur</span>
+            <span id="lblBlur">0.3px</span>
+          </div>
+          <input type="range" id="slBlur" min="0" max="2.5" step="0.1" value="0.3" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Background Grain Match</span>
+            <span id="lblGrain">স্বাভাবিক</span>
+          </div>
+          <input type="range" id="slGrain" min="0" max="3" value="1" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header"><span>Blend Mode</span></div>
+          <select id="selBlend">
+            <option value="source-over">Normal (স্বাভাবিক)</option>
+            <option value="multiply">Multiply (কাগজের ছাপার মতো)</option>
+            <option value="darken">Darken (ডকুমেন্ট কালি)</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="brushControls">
+          <div class="control-header">
+            <span>ব্রাশ ইরেজ সাইজ</span>
+            <span id="lblBrushSize">20px</span>
+          </div>
+          <input type="range" id="slBrushSize" min="6" max="70" value="20" />
+        </div>
+      </div>
+
+      <!-- Pane 4: Box -->
+      <div class="sub-pane" id="pane-box">
+        <div class="control-group">
+          <div class="control-header"><span>Background Fill Mode</span></div>
+          <select id="selFillMode">
+            <option value="inpaint">Auto Inpaint (অরিজিনাল ব্যাকগ্রাউন্ড ম্যাচ)</option>
+            <option value="solid">Solid Edge Color (এক রঙের ব্যাকগ্রাউন্ড)</option>
+            <option value="none">Transparent (শুধু নতুন লেখা)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Box Padding (বক্সের বাড়তি জায়গা)</span>
+            <span id="lblPadding">3px</span>
+          </div>
+          <input type="range" id="slPadding" min="0" max="16" value="3" />
+        </div>
+
+        <button class="btn btn-danger" id="btnDeleteBox" disabled>নির্বাচিত বক্স মুছে ফেলুন</button>
+      </div>
+
+      <!-- Pane 5: Image Adjustments & Transform -->
+      <div class="sub-pane" id="pane-image">
+        <div class="seg-row">
+          <button class="seg-btn" id="btnRotL">↺ 90° বাম</button>
+          <button class="seg-btn" id="btnRotR">↻ 90° ডান</button>
+          <button class="seg-btn" id="btnFlipH">⇄ ফ্লিপ</button>
+        </div>
+
+        <button class="btn btn-brand" id="btnApplyCrop" style="display:none;">ক্রপ নিশ্চিত করুন</button>
+
+        <div class="control-group">
+          <div class="control-header"><span>Brightness</span><span id="lblBright">100%</span></div>
+          <input type="range" id="slBright" min="60" max="150" value="100" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Contrast</span><span id="lblContrast">100%</span></div>
+          <input type="range" id="slContrast" min="60" max="160" value="100" />
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Saturation</span><span id="lblSat">100%</span></div>
+          <input type="range" id="slSat" min="0" max="180" value="100" />
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn" id="btnSharpen">শার্পনেস বাড়ান</button>
+          <button class="btn" id="btnResetFilters">ফিল্টার রিসেট</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Export Edited File Modal (PhoText Style + All 9 Formats) -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="exportTitle">Export edited file</h2>
+        <button class="icon-btn" id="btnCloseExport" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="control-group">
+          <div class="control-header"><span>Format (ফরম্যাট)</span><span id="expFormatInfo">Lossless PNG</span></div>
+          <div class="format-grid" id="formatGrid">
+            <button class="fmt-chip selected" data-fmt="png">PNG</button>
+            <button class="fmt-chip" data-fmt="jpeg">JPEG</button>
+            <button class="fmt-chip" data-fmt="webp">WEBP</button>
+            <button class="fmt-chip" data-fmt="bmp">BMP</button>
+            <button class="fmt-chip" data-fmt="tiff">TIFF</button>
+            <button class="fmt-chip" data-fmt="gif">GIF</button>
+            <button class="fmt-chip" data-fmt="ico">ICO</button>
+            <button class="fmt-chip" data-fmt="pdf">PDF</button>
+            <button class="fmt-chip" data-fmt="svg">SVG</button>
+          </div>
+        </div>
+
+        <div class="control-group" id="expQualityWrap">
+          <div class="control-header"><span>Quality</span><span id="expQualityLbl">High (95%)</span></div>
+          <select id="expQualitySel">
+            <option value="1.0">Maximum (100%)</option>
+            <option value="0.95" selected>High (95%)</option>
+            <option value="0.85">Medium (85%)</option>
+            <option value="0.72">Compact (72%)</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="expIcoWrap" style="display:none;">
+          <div class="control-header"><span>Icon Size</span></div>
+          <select id="expIcoSize">
+            <option value="256" selected>256 × 256 px (HD)</option>
+            <option value="128">128 × 128 px</option>
+            <option value="64">64 × 64 px</option>
+            <option value="32">32 × 32 px</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Output Size (px)</span>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:11.5px;">
+              <input type="checkbox" id="expLockAspect" checked /> অনুপাত লক
+            </label>
+          </div>
+          <div class="quick-actions">
+            <input type="number" id="expW" min="16" max="8000" value="800" />
+            <input type="number" id="expH" min="16" max="8000" value="960" />
+          </div>
+        </div>
+
+        <div class="modal-note">
+          টেক্সট হেল্পার বক্সগুলো এক্সপোর্টের সময় স্বয়ংক্রিয়ভাবে লুকানো থাকবে। ফাইলটি পূর্ণ অরিজিনাল রেজোলিউশনে এবং সম্পূর্ণ অফলাইনে সেভ হবে।
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelExport">Cancel</button>
+        <button class="btn btn-brand" id="btnDoExport">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const mainCanvas = document.getElementById('mainCanvas');
+      const ctx = mainCanvas.getContext('2d', { willReadFrequently: true });
+      const overlayCanvas = document.getElementById('overlayCanvas');
+      const octx = overlayCanvas.getContext('2d');
+
+      // Base image canvas (untouched pixels except permanent brush/crop/rotate/sharpen)
+      const baseCanvas = document.createElement('canvas');
+      const bctx = baseCanvas.getContext('2d', { willReadFrequently: true });
+
+      const state = {
+        fileName: 'document_sample',
+        targetFormat: 'png',
+        zoom: 1,
+        tool: 'select', // 'select' | 'drawBox' | 'brush' | 'crop'
+        showBoxes: true,
+        boxes: [], // { id, x, y, w, h, text, originalHint, active, erased, isNew, style: {...} }
+        selectedId: null,
+        nextId: 1,
+        // History stores { baseImageData, boxesCopy, selectedId }
+        history: [],
+        historyIdx: -1,
+        originalBase: null,
+        comparing: false,
+        // Pointer interaction
+        isDragging: false,
+        dragMode: null, // 'drawBox' | 'moveBox' | 'brush' | 'crop'
+        startPt: null,
+        curPt: null,
+        dragOffset: { x: 0, y: 0 },
+        brushPoints: [],
+        brushSize: 20,
+        cropRect: null,
+        pickingColor: false,
+        // Image filters
+        filters: { bright: 100, contrast: 100, sat: 100 }
+      };
+
+      const fmtInfoMap = {
+        png: 'Lossless PNG (স্বচ্ছ ব্যাকগ্রাউন্ড)',
+        jpeg: 'High-Quality JPEG',
+        webp: 'Modern Compressed WEBP',
+        bmp: 'Uncompressed 24-bit BMP',
+        tiff: 'Print-Ready 32-bit TIFF',
+        gif: '256-Color Standard GIF',
+        ico: 'HD Windows/App Icon',
+        pdf: 'Standard Document PDF',
+        svg: 'Scalable Vector SVG'
+      };
+
+      // ---------- Toast ----------
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+      }
+
+      // ---------- History ----------
+      function cloneBoxes(list) {
+        return list.map(b => ({ ...b, style: { ...b.style } }));
+      }
+
+      function pushHistory() {
+        const snap = {
+          base: bctx.getImageData(0, 0, baseCanvas.width, baseCanvas.height),
+          boxes: cloneBoxes(state.boxes),
+          selectedId: state.selectedId
+        };
+        state.history = state.history.slice(0, state.historyIdx + 1);
+        state.history.push(snap);
+        if (state.history.length > 25) state.history.shift();
+        state.historyIdx = state.history.length - 1;
+        updateHistoryButtons();
+      }
+
+      function restoreHistory(snap) {
+        baseCanvas.width = snap.base.width;
+        baseCanvas.height = snap.base.height;
+        bctx.putImageData(snap.base, 0, 0);
+        mainCanvas.width = snap.base.width;
+        mainCanvas.height = snap.base.height;
+        overlayCanvas.width = snap.base.width;
+        overlayCanvas.height = snap.base.height;
+        state.boxes = cloneBoxes(snap.boxes);
+        state.selectedId = snap.selectedId;
+        syncInspectorToSelection();
+        renderComposite();
+        applyZoom();
+      }
+
+      function updateHistoryButtons() {
+        document.getElementById('btnUndo').disabled = state.historyIdx <= 0;
+        document.getElementById('btnRedo').disabled = state.historyIdx >= state.history.length - 1;
+      }
+
+      // ---------- Realistic Paper Document Sample ----------
+      function loadSampleDocument() {
+        const w = 780, h = 920;
+        baseCanvas.width = w; baseCanvas.height = h;
+        mainCanvas.width = w; mainCanvas.height = h;
+        overlayCanvas.width = w; overlayCanvas.height = h;
+
+        // Warm realistic paper background with subtle lighting gradient
+        const grad = bctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#f3f2ed');
+        grad.addColorStop(0.55, '#eceae3');
+        grad.addColorStop(1, '#e4e1d8');
+        bctx.fillStyle = grad;
+        bctx.fillRect(0, 0, w, h);
+
+        // Subtle paper grain
+        const img = bctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const n = ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 5;
+          d[i] = Math.min(255, Math.max(0, d[i] + n - 2.5));
+          d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n - 2.5));
+          d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n - 2.5));
+        }
+        bctx.putImageData(img, 0, 0);
+
+        // Document heading & paragraphs (like a real scanned Bengali/English page)
+        bctx.fillStyle = '#1f2937';
+        bctx.font = 'bold 28px "Noto Sans Bengali", Arial, sans-serif';
+        bctx.fillText('১. জিন এডিটিং ও বায়োটেকনোলজি (CRISPR)', 68, 120);
+
+        bctx.fillStyle = '#334155';
+        bctx.font = '18px "Noto Sans Bengali", Arial, sans-serif';
+        bctx.fillText('জিন এডিটিং প্রযুক্তি মানবস্বাস্থ্য এবং কৃষিতে নতুন দিগন্ত উন্মোচন করেছে।', 68, 166);
+        bctx.fillText('আধুনিক গবেষণায় বংশগত রোগ নির্মূলে এর ব্যবহার দ্রুত বাড়ছে।', 68, 198);
+
+        bctx.fillStyle = '#1f2937';
+        bctx.font = 'bold 28px "Noto Sans Bengali", Arial, sans-serif';
+        bctx.fillText('২. কৃত্রিম বুদ্ধিমত্তা ও অফলাইন প্রসেসিং', 68, 285);
+
+        bctx.fillStyle = '#334155';
+        bctx.font = '18px "Noto Sans Bengali", Arial, sans-serif';
+        bctx.fillText('ইন্টারনেট ছাড়াই মোবাইলে ডকুমেন্টের যেকোনো লেখা পরিবর্তন করা সম্ভব।', 68, 330);
+        bctx.fillText('নির্ভুল ফরম্যাট কনভার্সনের মাধ্যমে ফাইলের মান অক্ষুণ্ণ রাখা যায়।', 68, 362);
+
+        bctx.fillStyle = '#1f2937';
+        bctx.font = 'bold 26px Arial, sans-serif';
+        bctx.fillText('3. Invoice Ref: INV-2026-0842', 68, 455);
+
+        bctx.fillStyle = '#334155';
+        bctx.font = '19px Arial, sans-serif';
+        bctx.fillText('Customer Name: Md. Tanvir Rahman', 68, 502);
+        bctx.fillText('Total Payable Amount: BDT 14,500', 68, 538);
+
+        // Clean divider line
+        bctx.strokeStyle = 'rgba(71, 85, 105, 0.25)';
+        bctx.lineWidth = 1.5;
+        bctx.beginPath(); bctx.moveTo(68, 595); bctx.lineTo(712, 595); bctx.stroke();
+
+        bctx.fillStyle = '#0f766e';
+        bctx.font = 'bold 24px "Noto Sans Bengali", Arial, sans-serif';
+        bctx.fillText('পরীক্ষা করতে উপরের যেকোনো লেখার বক্সে ক্লিক করুন', 68, 650);
+
+        bctx.fillStyle = '#475569';
+        bctx.font = '17px "Noto Sans Bengali", Arial, sans-serif';
+        bctx.fillText('নতুন লেখা লিখে OK চাপলে অরিজিনাল কাগজের সাথে মিশে যাবে।', 68, 692);
+
+        state.fileName = 'document_sample';
+        state.filters = { bright: 100, contrast: 100, sat: 100 };
+        resetFilterInputs();
+        state.originalBase = bctx.getImageData(0, 0, w, h);
+
+        // Run offline automatic text scanner
+        scanTextRegions({
+          presetHints: [
+            '১. জিন এডিটিং ও বায়োটেকনোলজি (CRISPR)',
+            'জিন এডিটিং প্রযুক্তি মানবস্বাস্থ্য এবং কৃষিতে নতুন দিগন্ত উন্মোচন করেছে।',
+            'আধুনিক গবেষণায় বংশগত রোগ নির্মূলে এর ব্যবহার দ্রুত বাড়ছে।',
+            '২. কৃত্রিম বুদ্ধিমত্তা ও অফলাইন প্রসেসিং',
+            'ইন্টারনেট ছাড়াই মোবাইলে ডকুমেন্টের যেকোনো লেখা পরিবর্তন করা সম্ভব।',
+            'নির্ভুল ফরম্যাট কনভার্সনের মাধ্যমে ফাইলের মান অক্ষুণ্ণ রাখা যায়।',
+            '3. Invoice Ref: INV-2026-0842',
+            'Customer Name: Md. Tanvir Rahman',
+            'Total Payable Amount: BDT 14,500',
+            'পরীক্ষা করতে উপরের যেকোনো লেখার বক্সে ক্লিক করুন',
+            'নতুন লেখা লিখে OK চাপলে অরিজিনাল কাগজের সাথে মিশে যাবে।'
+          ]
+        });
+
+        // Auto-select first heading so user immediately sees PhoText workflow
+        if (state.boxes.length > 0) {
+          selectBox(state.boxes[0].id);
+        }
+
+        state.history = [];
+        state.historyIdx = -1;
+        pushHistory();
+        fitCanvasToViewport();
+        renderComposite();
+        showToast('ডকুমেন্ট স্ক্যান সম্পন্ন — যেকোনো লেখায় ক্লিক করে এডিট করুন!');
+      }
+
+      // ---------- OFFLINE TEXT REGION SCANNER (Pure JS Adaptive Threshold + Projection) ----------
+      function scanTextRegions(opts = {}) {
+        const w = baseCanvas.width, h = baseCanvas.height;
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const sw = Math.max(32, Math.round(w * scale));
+        const sh = Math.max(32, Math.round(h * scale));
+
+        const tmp = document.createElement('canvas');
+        tmp.width = sw; tmp.height = sh;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(baseCanvas, 0, 0, sw, sh);
+        const data = tctx.getImageData(0, 0, sw, sh).data;
+
+        // Grayscale & Integral Image for fast local adaptive threshold
+        const gray = new Float32Array(sw * sh);
+        const integ = new Float64Array((sw + 1) * (sh + 1));
+        for (let y = 0; y < sh; y++) {
+          let rowSum = 0;
+          for (let x = 0; x < sw; x++) {
+            const idx = (y * sw + x) * 4;
+            const g = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            gray[y * sw + x] = g;
+            rowSum += g;
+            integ[(y + 1) * (sw + 1) + (x + 1)] = integ[y * (sw + 1) + (x + 1)] + rowSum;
+          }
+        }
+
+        const win = Math.max(7, Math.round(Math.min(sw, sh) * 0.024));
+        const mask = new Uint8Array(sw * sh);
+        const rowCounts = new Int32Array(sh);
+
+        for (let y = 0; y < sh; y++) {
+          const y0 = Math.max(0, y - win), y1 = Math.min(sh - 1, y + win);
+          for (let x = 0; x < sw; x++) {
+            const x0 = Math.max(0, x - win), x1 = Math.min(sw - 1, x + win);
+            const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+            const sum = integ[(y1 + 1) * (sw + 1) + (x1 + 1)]
+                      - integ[y0 * (sw + 1) + (x1 + 1)]
+                      - integ[(y1 + 1) * (sw + 1) + x0]
+                      + integ[y0 * (sw + 1) + x0];
+            const localMean = sum / area;
+            const diff = Math.abs(gray[y * sw + x] - localMean);
+            if (diff > 22) {
+              mask[y * sw + x] = 1;
+              rowCounts[y]++;
+            }
+          }
+        }
+
+        // Find horizontal text bands
+        const bands = [];
+        let inBand = false, bStart = 0;
+        const minRowPx = Math.max(3, Math.round(sw * 0.008));
+        for (let y = 0; y < sh; y++) {
+          if (rowCounts[y] >= minRowPx) {
+            if (!inBand) { inBand = true; bStart = y; }
+          } else {
+            if (inBand) {
+              if (y - bStart >= 5) bands.push([bStart, y - 1]);
+              inBand = false;
+            }
+          }
+        }
+        if (inBand && sh - bStart >= 5) bands.push([bStart, sh - 1]);
+
+        // Merge bands separated by 1-2px (Bangla matra/kar accents)
+        const mergedBands = [];
+        for (const b of bands) {
+          if (mergedBands.length && b[0] - mergedBands[mergedBands.length - 1][1] <= 1) {
+            mergedBands[mergedBands.length - 1][1] = b[1];
+          } else {
+            mergedBands.push(b);
+          }
+        }
+
+        // Within each band, find horizontal x-extents (merge words into clean line blocks)
+        const detected = [];
+        for (const [y0, y1] of mergedBands) {
+          const bh = y1 - y0 + 1;
+          if (bh > sh * 0.16 || bh < 6) continue; // skip huge non-text graphics or thin divider lines
+
+          const colCounts = new Int32Array(sw);
+          for (let y = y0; y <= y1; y++) {
+            for (let x = 0; x < sw; x++) {
+              if (mask[y * sw + x]) colCounts[x]++;
+            }
+          }
+
+          // Split into horizontal segments separated by large column gaps (> 2.8 * bandHeight)
+          const gapLimit = Math.max(18, Math.round(bh * 2.8));
+          let segStart = -1, lastInk = -1;
+          for (let x = 0; x < sw; x++) {
+            if (colCounts[x] > 0) {
+              if (segStart === -1) segStart = x;
+              lastInk = x;
+            } else if (segStart !== -1 && (x - lastInk) > gapLimit) {
+              if (lastInk - segStart >= 14) {
+                detected.push({ x: segStart, y: y0, w: lastInk - segStart + 1, h: bh });
+              }
+              segStart = -1;
+            }
+          }
+          if (segStart !== -1 && lastInk - segStart >= 14) {
+            detected.push({ x: segStart, y: y0, w: lastInk - segStart + 1, h: bh });
+          }
+        }
+
+        // Map back to full resolution & sample style for each box
+        state.boxes = [];
+        state.selectedId = null;
+        const padX = Math.round(6 / scale);
+        const padY = Math.round(4 / scale);
+
+        detected.slice(0, 60).forEach((r, idx) => {
+          const fx = Math.max(2, Math.round(r.x / scale) - padX);
+          const fy = Math.max(2, Math.round(r.y / scale) - padY);
+          const fw = Math.min(w - fx - 2, Math.round(r.w / scale) + padX * 2);
+          const fh = Math.min(h - fy - 2, Math.round(r.h / scale) + padY * 2);
+          const hint = (opts.presetHints && opts.presetHints[idx]) ? opts.presetHints[idx] : '';
+          state.boxes.push(createTextBoxObject(fx, fy, fw, fh, hint, false));
+        });
+
+        document.getElementById('scanInfo').textContent = `স্ক্যান সম্পন্ন: ${state.boxes.length}টি লেখার ব্লক শনাক্ত`;
+        syncInspectorToSelection();
+        renderComposite();
+      }
+
+      // Auto-sample exact ink color & font size from the base image region
+      function sampleRegionStyle(x, y, w, h) {
+        const bw = baseCanvas.width, bh = baseCanvas.height;
+        const x0 = Math.max(0, Math.floor(x));
+        const y0 = Math.max(0, Math.floor(y));
+        const x1 = Math.min(bw - 1, Math.ceil(x + w));
+        const y1 = Math.min(bh - 1, Math.ceil(y + h));
+        const data = bctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
+        const rw = Math.max(1, x1 - x0), rh = Math.max(1, y1 - y0);
+
+        // Background median from perimeter
+        const bgR = [], bgG = [], bgB = [];
+        for (let px = 0; px < rw; px++) {
+          for (const py of [0, rh - 1]) {
+            const i = (py * rw + px) * 4;
+            bgR.push(data[i]); bgG.push(data[i + 1]); bgB.push(data[i + 2]);
+          }
+        }
+        bgR.sort((a, b) => a - b); bgG.sort((a, b) => a - b); bgB.sort((a, b) => a - b);
+        const m = Math.floor(bgR.length / 2);
+        const br = bgR[m] || 245, bg = bgG[m] || 245, bb = bgB[m] || 245;
+
+        // Find top 15% highest-contrast pixels as ink color
+        const candidates = [];
+        for (let i = 0; i < data.length; i += 4) {
+          const dist = Math.abs(data[i] - br) + Math.abs(data[i + 1] - bg) + Math.abs(data[i + 2] - bb);
+          if (dist > 45) candidates.push([dist, data[i], data[i + 1], data[i + 2]]);
+        }
+        let fr = 24, fg = 32, fb = 48;
+        if (candidates.length > 5) {
+          candidates.sort((a, b) => b[0] - a[0]);
+          const topN = Math.max(3, Math.floor(candidates.length * 0.25));
+          let sr = 0, sg = 0, sb = 0;
+          for (let i = 0; i < topN; i++) {
+            sr += candidates[i][1]; sg += candidates[i][2]; sb += candidates[i][3];
+          }
+          fr = Math.round(sr / topN); fg = Math.round(sg / topN); fb = Math.round(sb / topN);
+        }
+
+        const inkHex = '#' + [fr, fg, fb].map(v => v.toString(16).padStart(2, '0')).join('');
+        const bgHex = '#' + [br, bg, bb].map(v => v.toString(16).padStart(2, '0')).join('');
+        const estFontSize = Math.max(12, Math.min(96, Math.round(h * 0.56)));
+        const isBoldGuess = h >= 32;
+
+        return {
+          fontSize: estFontSize,
+          color: inkHex,
+          bgColor: bgHex,
+          fontFamily: '"Noto Sans Bengali", "Hind Siliguri", Arial, sans-serif',
+          bold: isBoldGuess,
+          italic: false,
+          align: 'left',
+          opacity: 0.96,
+          rotate: 0,
+          offsetY: 0,
+          blur: 0.25,
+          grain: 1,
+          blend: 'multiply',
+          fillMode: 'inpaint',
+          padding: 3
+        };
+      }
+
+      function createTextBoxObject(x, y, w, h, hint = '', isNew = false) {
+        const style = isNew
+          ? {
+              fontSize: 28,
+              color: '#1e293b',
+              bgColor: '#ffffff',
+              fontFamily: '"Noto Sans Bengali", "Hind Siliguri", Arial, sans-serif',
+              bold: true,
+              italic: false,
+              align: 'left',
+              opacity: 0.98,
+              rotate: 0,
+              offsetY: 0,
+              blur: 0.1,
+              grain: 0,
+              blend: 'source-over',
+              fillMode: 'none',
+              padding: 2
+            }
+          : sampleRegionStyle(x, y, w, h);
+
+        return {
+          id: state.nextId++,
+          x, y, w, h,
+          text: isNew ? (hint || 'নতুন লেখা') : '',
+          originalHint: hint,
+          edited: isNew,
+          erased: false,
+          isNew,
+          style
+        };
+      }
+
+      // ---------- SEAMLESS BOUNDARY-GUIDED INPAINTING FOR A BOX ----------
+      function drawInpaintedPatch(targetCtx, sourceImgData, bx, by, bw, bh, style) {
+        const W = sourceImgData.width, H = sourceImgData.height;
+        const pad = style.padding || 0;
+        const x0 = Math.max(0, Math.floor(bx - pad));
+        const y0 = Math.max(0, Math.floor(by - pad));
+        const x1 = Math.min(W - 1, Math.ceil(bx + bw + pad));
+        const y1 = Math.min(H - 1, Math.ceil(by + bh + pad));
+        const rw = x1 - x0 + 1, rh = y1 - y0 + 1;
+        if (rw < 2 || rh < 2) return;
+
+        if (style.fillMode === 'none') return;
+        if (style.fillMode === 'solid') {
+          targetCtx.fillStyle = style.bgColor;
+          targetCtx.fillRect(x0, y0, rw, rh);
+          return;
+        }
+
+        const src = sourceImgData.data;
+        const patch = targetCtx.createImageData(rw, rh);
+        const out = patch.data;
+        const ring = Math.min(7, Math.max(3, Math.round(Math.min(rw, rh) * 0.18)));
+
+        function sampleEdge(px, py, dx, dy) {
+          const rs = [], gs = [], bs = [];
+          for (let k = 1; k <= ring; k++) {
+            const sx = Math.max(0, Math.min(W - 1, px + dx * k));
+            const sy = Math.max(0, Math.min(H - 1, py + dy * k));
+            const idx = (sy * W + sx) * 4;
+            rs.push(src[idx]); gs.push(src[idx + 1]); bs.push(src[idx + 2]);
+          }
+          rs.sort((a, b) => a - b); gs.sort((a, b) => a - b); bs.sort((a, b) => a - b);
+          const m = Math.floor(rs.length / 2);
+          return [rs[m], gs[m], bs[m]];
+        }
+
+        const topE = [], botE = [], leftE = [], rightE = [];
+        for (let x = 0; x < rw; x++) {
+          topE[x] = sampleEdge(x0 + x, y0, 0, -1);
+          botE[x] = sampleEdge(x0 + x, y1, 0, 1);
+        }
+        for (let y = 0; y < rh; y++) {
+          leftE[y] = sampleEdge(x0, y0 + y, -1, 0);
+          rightE[y] = sampleEdge(x1, y0 + y, 1, 0);
+        }
+
+        // Measure subtle local paper grain
+        let diffSum = 0;
+        for (let i = 1; i < topE.length; i++) diffSum += Math.abs(topE[i][0] - topE[i - 1][0]);
+        const grainAmp = Math.min(5, (topE.length > 1 ? diffSum / topE.length : 1) * (style.grain * 0.75));
+
+        for (let y = 0; y < rh; y++) {
+          const wyT = 1 / (Math.max(1, y + 1) ** 1.35);
+          const wyB = 1 / (Math.max(1, rh - y) ** 1.35);
+          const lC = leftE[y], rC = rightE[y];
+          for (let x = 0; x < rw; x++) {
+            const wxL = 1 / (Math.max(1, x + 1) ** 1.35);
+            const wxR = 1 / (Math.max(1, rw - x) ** 1.35);
+            const tC = topE[x], bC = botE[x];
+
+            const wSum = wyT + wyB + wxL + wxR;
+            let r = (tC[0] * wyT + bC[0] * wyB + lC[0] * wxL + rC[0] * wxR) / wSum;
+            let g = (tC[1] * wyT + bC[1] * wyB + lC[1] * wxL + rC[1] * wxR) / wSum;
+            let b = (tC[2] * wyT + bC[2] * wyB + lC[2] * wxL + rC[2] * wxR) / wSum;
+
+            if (grainAmp > 0.2) {
+              const seed = Math.sin((x0 + x) * 12.9898 + (y0 + y) * 78.233) * 43758.5453;
+              const n = ((seed - Math.floor(seed)) - 0.5) * grainAmp * 2;
+              r += n; g += n; b += n;
+            }
+
+            const p = (y * rw + x) * 4;
+            out[p] = Math.max(0, Math.min(255, Math.round(r)));
+            out[p + 1] = Math.max(0, Math.min(255, Math.round(g)));
+            out[p + 2] = Math.max(0, Math.min(255, Math.round(b)));
+            out[p + 3] = 255;
+          }
+        }
+
+        // Feather edges slightly onto targetCtx
+        const off = document.createElement('canvas');
+        off.width = rw; off.height = rh;
+        off.getContext('2d').putImageData(patch, 0, 0);
+        targetCtx.drawImage(off, x0, y0);
+      }
+
+      // ---------- COMPOSITE RENDERER (Base + Filters + All Active Text Edits) ----------
+      function renderComposite(targetCtx = ctx, targetW = baseCanvas.width, targetH = baseCanvas.height) {
+        if (state.comparing && state.originalBase && targetCtx === ctx) {
+          ctx.putImageData(state.originalBase, 0, 0);
+          octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+          return;
+        }
+
+        targetCtx.save();
+        targetCtx.clearRect(0, 0, targetW, targetH);
+        targetCtx.filter = `brightness(${state.filters.bright}%) contrast(${state.filters.contrast}%) saturate(${state.filters.sat}%)`;
+        targetCtx.drawImage(baseCanvas, 0, 0, targetW, targetH);
+        targetCtx.filter = 'none';
+        targetCtx.restore();
+
+        // Snapshot filtered base once for accurate inpainting
+        const baseSnap = targetCtx.getImageData(0, 0, targetW, targetH);
+        const sx = targetW / baseCanvas.width;
+        const sy = targetH / baseCanvas.height;
+
+        for (const box of state.boxes) {
+          if (!box.edited && !box.erased) continue;
+          const bx = box.x * sx, by = box.y * sy, bw = box.w * sx, bh = box.h * sy;
+
+          // 1. Erase underlying original text seamlessly
+          if (!box.isNew) {
+            drawInpaintedPatch(targetCtx, baseSnap, bx, by, bw, bh, box.style);
+          }
+
+          // 2. Render replacement text (unless erase-only)
+          if (!box.erased && box.text && box.text.trim() !== '') {
+            const st = box.style;
+            targetCtx.save();
+            targetCtx.globalAlpha = st.opacity;
+            targetCtx.globalCompositeOperation = st.blend || 'source-over';
+            if (st.blur > 0) targetCtx.filter = `blur(${(st.blur * sx).toFixed(2)}px)`;
+
+            const cx = bx + bw / 2;
+            const cy = by + bh / 2 + (st.offsetY * sy);
+            targetCtx.translate(cx, cy);
+            if (st.rotate) targetCtx.rotate((st.rotate * Math.PI) / 180);
+
+            const weight = st.bold ? 'bold' : 'normal';
+            const slant = st.italic ? 'italic' : 'normal';
+            const fSize = Math.round(st.fontSize * sy);
+            targetCtx.font = `${slant} ${weight} ${fSize}px ${st.fontFamily}`;
+            targetCtx.fillStyle = st.color;
+            targetCtx.textBaseline = 'middle';
+            targetCtx.textAlign = st.align || 'left';
+
+            let drawX = 0;
+            if (st.align === 'left') drawX = -bw / 2 + 4 * sx;
+            else if (st.align === 'right') drawX = bw / 2 - 4 * sx;
+
+            targetCtx.fillText(box.text, drawX, 0);
+            targetCtx.restore();
+          }
+        }
+
+        if (targetCtx === ctx) renderOverlay();
+      }
+
+      // ---------- OVERLAY RENDERER (Helper Boxes, Selection, Brush, Crop) ----------
+      function renderOverlay() {
+        octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+        if (state.showBoxes && state.tool !== 'crop') {
+          for (const box of state.boxes) {
+            const isSel = box.id === state.selectedId;
+            octx.save();
+            if (isSel) {
+              octx.fillStyle = 'rgba(13, 148, 136, 0.12)';
+              octx.fillRect(box.x, box.y, box.w, box.h);
+              octx.strokeStyle = '#0d9488';
+              octx.lineWidth = 2.2;
+              octx.strokeRect(box.x, box.y, box.w, box.h);
+              // Corner dots
+              octx.fillStyle = '#0d9488';
+              const corners = [[box.x, box.y], [box.x + box.w, box.y], [box.x, box.y + box.h], [box.x + box.w, box.y + box.h]];
+              for (const [cx, cy] of corners) {
+                octx.beginPath(); octx.arc(cx, cy, 4, 0, Math.PI * 2); octx.fill();
+              }
+            } else {
+              octx.strokeStyle = box.edited || box.erased ? 'rgba(37, 99, 235, 0.55)' : 'rgba(13, 148, 136, 0.48)';
+              octx.lineWidth = 1.2;
+              octx.setLineDash([4, 3]);
+              octx.strokeRect(box.x, box.y, box.w, box.h);
+            }
+            octx.restore();
+          }
+        }
+
+        // Drawing new custom box
+        if (state.isDragging && state.dragMode === 'drawBox' && state.startPt && state.curPt) {
+          const rx = Math.min(state.startPt.x, state.curPt.x);
+          const ry = Math.min(state.startPt.y, state.curPt.y);
+          const rw = Math.abs(state.curPt.x - state.startPt.x);
+          const rh = Math.abs(state.curPt.y - state.startPt.y);
+          octx.fillStyle = 'rgba(13, 148, 136, 0.16)';
+          octx.fillRect(rx, ry, rw, rh);
+          octx.strokeStyle = '#0d9488';
+          octx.lineWidth = 2;
+          octx.setLineDash([5, 3]);
+          octx.strokeRect(rx, ry, rw, rh);
+        }
+
+        // Brush preview
+        if (state.isDragging && state.dragMode === 'brush' && state.brushPoints.length) {
+          octx.save();
+          octx.lineCap = 'round';
+          octx.lineJoin = 'round';
+          octx.strokeStyle = 'rgba(220, 38, 38, 0.52)';
+          octx.lineWidth = state.brushSize * 2;
+          octx.beginPath();
+          octx.moveTo(state.brushPoints[0].x, state.brushPoints[0].y);
+          for (let i = 1; i < state.brushPoints.length; i++) octx.lineTo(state.brushPoints[i].x, state.brushPoints[i].y);
+          octx.stroke();
+          octx.restore();
+        }
+
+        // Crop overlay
+        if (state.tool === 'crop' && state.cropRect) {
+          const { x, y, w, h } = state.cropRect;
+          octx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+          octx.fillRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+          octx.clearRect(x, y, w, h);
+          octx.strokeStyle = '#14b8a6';
+          octx.lineWidth = 2;
+          octx.strokeRect(x, y, w, h);
+        }
+      }
+
+      // ---------- SELECTION & INSPECTOR SYNC ----------
+      function getSelectedBox() {
+        return state.boxes.find(b => b.id === state.selectedId) || null;
+      }
+
+      function selectBox(id) {
+        state.selectedId = id;
+        syncInspectorToSelection();
+        renderOverlay();
+      }
+
+      function syncInspectorToSelection() {
+        const box = getSelectedBox();
+        const inp = document.getElementById('replacementInput');
+        const okBtn = document.getElementById('btnApplyReplace');
+        const eraseBtn = document.getElementById('btnEraseOnly');
+        const delBtn = document.getElementById('btnDeleteBox');
+        const badge = document.getElementById('selectedBadge');
+
+        if (!box) {
+          inp.value = '';
+          inp.disabled = true;
+          okBtn.disabled = true;
+          eraseBtn.disabled = true;
+          delBtn.disabled = true;
+          badge.textContent = 'কোনো বক্স সিলেক্ট নেই';
+          return;
+        }
+
+        inp.disabled = false;
+        okBtn.disabled = false;
+        eraseBtn.disabled = false;
+        delBtn.disabled = false;
+        inp.value = box.edited ? box.text : (box.originalHint || '');
+        badge.textContent = box.isNew ? 'নতুন টেক্সট লেয়ার' : (box.erased ? 'মুছে ফেলা হয়েছে' : 'ব্লক সিলেক্টেড');
+
+        const st = box.style;
+        document.getElementById('slFontSize').value = st.fontSize;
+        document.getElementById('lblFontSize').textContent = st.fontSize + 'px';
+        document.getElementById('inpFontColor').value = st.color;
+        document.getElementById('selFontFamily').value = st.fontFamily;
+        document.getElementById('btnBold').classList.toggle('active', !!st.bold);
+        document.getElementById('btnItalic').classList.toggle('active', !!st.italic);
+
+        document.querySelectorAll('[data-align]').forEach(b => b.classList.toggle('active', b.dataset.align === st.align));
+        document.getElementById('slOpacity').value = Math.round(st.opacity * 100);
+        document.getElementById('lblOpacity').textContent = Math.round(st.opacity * 100) + '%';
+        document.getElementById('slRotate').value = st.rotate;
+        document.getElementById('lblRotate').textContent = st.rotate + '°';
+        document.getElementById('slOffsetY').value = st.offsetY;
+        document.getElementById('lblOffsetY').textContent = st.offsetY + 'px';
+
+        document.getElementById('slBlur').value = st.blur;
+        document.getElementById('lblBlur').textContent = st.blur + 'px';
+        document.getElementById('slGrain').value = st.grain;
+        document.getElementById('lblGrain').textContent = ['বন্ধ', 'স্বাভাবিক', 'মাঝারি', 'বেশি'][st.grain] || 'স্বাভাবিক';
+        document.getElementById('selBlend').value = st.blend;
+        document.getElementById('selFillMode').value = st.fillMode;
+        document.getElementById('slPadding').value = st.padding;
+        document.getElementById('lblPadding').textContent = st.padding + 'px';
+      }
+
+      // ---------- BRUSH INPAINTING ON BASE CANVAS ----------
+      function applyBrushInpaintToBase(points, radius) {
+        if (!points.length) return;
+        const w = baseCanvas.width, h = baseCanvas.height;
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        for (const pt of points) {
+          minX = Math.min(minX, Math.floor(pt.x - radius));
+          minY = Math.min(minY, Math.floor(pt.y - radius));
+          maxX = Math.max(maxX, Math.ceil(pt.x + radius));
+          maxY = Math.max(maxY, Math.ceil(pt.y + radius));
+        }
+        minX = Math.max(1, minX); minY = Math.max(1, minY);
+        maxX = Math.min(w - 2, maxX); maxY = Math.min(h - 2, maxY);
+        const rw = maxX - minX + 1, rh = maxY - minY + 1;
+        if (rw < 3 || rh < 3) return;
+
+        const mask = new Uint8Array(rw * rh);
+        const r2 = radius * radius;
+        for (const pt of points) {
+          const cx = pt.x - minX, cy = pt.y - minY;
+          for (let y = Math.max(0, Math.floor(cy - radius)); y <= Math.min(rh - 1, Math.ceil(cy + radius)); y++) {
+            for (let x = Math.max(0, Math.floor(cx - radius)); x <= Math.min(rw - 1, Math.ceil(cx + radius)); x++) {
+              if ((x - cx) ** 2 + (y - cy) ** 2 <= r2) mask[y * rw + x] = 1;
+            }
+          }
+        }
+
+        const img = bctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        const filled = new Uint8Array(mask);
+        const maxIter = Math.max(14, Math.ceil(radius * 2.2));
+        for (let iter = 0; iter < maxIter; iter++) {
+          const nextKnown = [];
+          for (let y = 0; y < rh; y++) {
+            for (let x = 0; x < rw; x++) {
+              if (!filled[y * rw + x]) continue;
+              let rs = 0, gs = 0, bs = 0, cnt = 0;
+              for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+                const nx = x + dx, ny = y + dy, gx = minX + nx, gy = minY + ny;
+                if (gx < 0 || gy < 0 || gx >= w || gy >= h) continue;
+                const known = (nx < 0 || ny < 0 || nx >= rw || ny >= rh) || !filled[ny * rw + nx];
+                if (known) {
+                  const idx = (gy * w + gx) * 4;
+                  rs += d[idx]; gs += d[idx + 1]; bs += d[idx + 2]; cnt++;
+                }
+              }
+              if (cnt > 0) nextKnown.push([x, y, Math.round(rs / cnt), Math.round(gs / cnt), Math.round(bs / cnt)]);
+            }
+          }
+          for (const [x, y, r, g, b] of nextKnown) {
+            const idx = ((minY + y) * w + (minX + x)) * 4;
+            d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+            filled[y * rw + x] = 0;
+          }
+          if (!nextKnown.length) break;
+        }
+        bctx.putImageData(img, 0, 0);
+        pushHistory();
+        renderComposite();
+        showToast('ব্রাশ করা অংশ পরিষ্কার করা হয়েছে!');
+      }
+
+      // ---------- POINTER EVENTS ----------
+      function getCanvasPoint(e) {
+        const rect = overlayCanvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (overlayCanvas.width / rect.width),
+          y: (e.clientY - rect.top) * (overlayCanvas.height / rect.height)
+        };
+      }
+
+      overlayCanvas.addEventListener('pointerdown', (e) => {
+        overlayCanvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasPoint(e);
+
+        if (state.pickingColor) {
+          const px = ctx.getImageData(Math.floor(pt.x), Math.floor(pt.y), 1, 1).data;
+          const hex = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+          document.getElementById('inpFontColor').value = hex;
+          const box = getSelectedBox();
+          if (box) { box.style.color = hex; renderComposite(); }
+          state.pickingColor = false;
+          document.getElementById('btnPickColor').classList.remove('active');
+          overlayCanvas.style.cursor = 'default';
+          showToast('রঙ পিক করা হয়েছে: ' + hex);
+          return;
+        }
+
+        if (state.tool === 'select') {
+          // Hit-test boxes from top-most to bottom
+          for (let i = state.boxes.length - 1; i >= 0; i--) {
+            const b = state.boxes[i];
+            if (pt.x >= b.x - 4 && pt.x <= b.x + b.w + 4 && pt.y >= b.y - 4 && pt.y <= b.y + b.h + 4) {
+              selectBox(b.id);
+              state.isDragging = true;
+              state.dragMode = 'moveBox';
+              state.dragOffset = { x: pt.x - b.x, y: pt.y - b.y };
+              document.getElementById('replacementInput').focus();
+              return;
+            }
+          }
+          selectBox(null);
+        } else if (state.tool === 'drawBox') {
+          state.isDragging = true;
+          state.dragMode = 'drawBox';
+          state.startPt = pt;
+          state.curPt = pt;
+          renderOverlay();
+        } else if (state.tool === 'brush') {
+          state.isDragging = true;
+          state.dragMode = 'brush';
+          state.brushPoints = [pt];
+          renderOverlay();
+        } else if (state.tool === 'crop') {
+          state.isDragging = true;
+          state.dragMode = 'crop';
+          state.startPt = pt;
+          state.cropRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+          renderOverlay();
+        }
+      });
+
+      overlayCanvas.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const pt = getCanvasPoint(e);
+        if (state.dragMode === 'moveBox') {
+          const b = getSelectedBox();
+          if (b && b.isNew) {
+            b.x = pt.x - state.dragOffset.x;
+            b.y = pt.y - state.dragOffset.y;
+            renderComposite();
+          }
+        } else if (state.dragMode === 'drawBox') {
+          state.curPt = pt;
+          renderOverlay();
+        } else if (state.dragMode === 'brush') {
+          state.brushPoints.push(pt);
+          renderOverlay();
+        } else if (state.dragMode === 'crop' && state.startPt) {
+          state.cropRect = {
+            x: Math.min(state.startPt.x, pt.x),
+            y: Math.min(state.startPt.y, pt.y),
+            w: Math.abs(pt.x - state.startPt.x),
+            h: Math.abs(pt.y - state.startPt.y)
+          };
+          renderOverlay();
+        }
+      });
+
+      overlayCanvas.addEventListener('pointerup', () => {
+        if (!state.isDragging) return;
+        const mode = state.dragMode;
+        state.isDragging = false;
+        state.dragMode = null;
+
+        if (mode === 'drawBox' && state.startPt && state.curPt) {
+          const rx = Math.min(state.startPt.x, state.curPt.x);
+          const ry = Math.min(state.startPt.y, state.curPt.y);
+          const rw = Math.abs(state.curPt.x - state.startPt.x);
+          const rh = Math.abs(state.curPt.y - state.startPt.y);
+          state.startPt = null; state.curPt = null;
+          if (rw >= 12 && rh >= 10) {
+            const newBox = createTextBoxObject(rx, ry, rw, rh, '', false);
+            state.boxes.push(newBox);
+            selectBox(newBox.id);
+            setTool('select');
+            pushHistory();
+            document.getElementById('replacementInput').focus();
+            showToast('কাস্টম বক্স তৈরি হয়েছে — নতুন লেখা লিখুন বা মুছুন!');
+          } else {
+            renderOverlay();
+          }
+        } else if (mode === 'brush' && state.brushPoints.length) {
+          const pts = state.brushPoints.slice();
+          state.brushPoints = [];
+          renderOverlay();
+          applyBrushInpaintToBase(pts, state.brushSize);
+        } else if (mode === 'crop' && state.cropRect && state.cropRect.w > 16 && state.cropRect.h > 16) {
+          document.getElementById('btnApplyCrop').style.display = 'inline-flex';
+          showToast('ক্রপ নিশ্চিত করতে Image প্যানেলে "ক্রপ নিশ্চিত করুন" চাপুন।');
+        }
+      });
+
+      // ---------- ZOOM & FIT ----------
+      function applyZoom() {
+        const dw = Math.round(mainCanvas.width * state.zoom);
+        const dh = Math.round(mainCanvas.height * state.zoom);
+        mainCanvas.style.width = dw + 'px';
+        mainCanvas.style.height = dh + 'px';
+        overlayCanvas.style.width = dw + 'px';
+        overlayCanvas.style.height = dh + 'px';
+        document.getElementById('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
+        document.getElementById('expW').value = baseCanvas.width;
+        document.getElementById('expH').value = baseCanvas.height;
+      }
+
+      function fitCanvasToViewport() {
+        const sc = document.getElementById('canvasScroll');
+        const fit = Math.min(1, (sc.clientWidth - 44) / baseCanvas.width, (sc.clientHeight - 56) / baseCanvas.height);
+        state.zoom = Math.max(0.25, Math.min(1, Number(fit.toFixed(2))));
+        applyZoom();
+      }
+
+      // ---------- FILE UPLOAD (ALL 9 FORMATS) ----------
+      async function handleUpload(file) {
+        if (!file) return;
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'edited_file';
+
+        try {
+          if (ext === 'tif' || ext === 'tiff') {
+            const imgData = decodeBaselineTIFF(await file.arrayBuffer());
+            if (!imgData) throw new Error('আনকম্প্রেসড TIFF ফাইল ব্যবহার করুন।');
+            baseCanvas.width = imgData.width; baseCanvas.height = imgData.height;
+            bctx.putImageData(imgData, 0, 0);
+          } else if (ext === 'pdf') {
+            const jpg = extractEmbeddedJpegFromPDF(new Uint8Array(await file.arrayBuffer()));
+            if (!jpg) throw new Error('ছবিভিত্তিক PDF ফাইল দিন।');
+            await drawBlobToBase(jpg);
+          } else {
+            await drawBlobToBase(file);
+          }
+
+          mainCanvas.width = baseCanvas.width; mainCanvas.height = baseCanvas.height;
+          overlayCanvas.width = baseCanvas.width; overlayCanvas.height = baseCanvas.height;
+          state.fileName = baseName;
+          state.filters = { bright: 100, contrast: 100, sat: 100 };
+          resetFilterInputs();
+          state.originalBase = bctx.getImageData(0, 0, baseCanvas.width, baseCanvas.height);
+          scanTextRegions();
+          state.history = []; state.historyIdx = -1;
+          pushHistory();
+          fitCanvasToViewport();
+          renderComposite();
+          showToast(`${baseName} লোড ও স্ক্যান সম্পন্ন!`);
+        } catch (err) {
+          showToast('ত্রুটি: ' + err.message);
+        }
+      }
+
+      function drawBlobToBase(blob) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            baseCanvas.width = img.naturalWidth || 800;
+            baseCanvas.height = img.naturalHeight || 600;
+            bctx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+            bctx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ফাইলটি পড়া যায়নি।')); };
+          img.src = url;
+        });
+      }
+
+      function decodeBaselineTIFF(buffer) {
+        const dv = new DataView(buffer);
+        if (dv.byteLength < 16) return null;
+        const le = dv.getUint16(0, false) === 0x4949;
+        if (!le && dv.getUint16(0, false) !== 0x4D4D) return null;
+        const ifd = dv.getUint32(4, le);
+        const n = dv.getUint16(ifd, le);
+        let w = 0, h = 0, comp = 1, spp = 3, off = 0;
+        for (let i = 0; i < n; i++) {
+          const p = ifd + 2 + i * 12;
+          const tag = dv.getUint16(p, le), type = dv.getUint16(p + 2, le), cnt = dv.getUint32(p + 4, le);
+          const val = (type === 3 && cnt === 1) ? dv.getUint16(p + 8, le) : dv.getUint32(p + 8, le);
+          if (tag === 256) w = val; else if (tag === 257) h = val;
+          else if (tag === 259) comp = val; else if (tag === 273) off = cnt === 1 ? val : dv.getUint32(val, le);
+          else if (tag === 277) spp = val;
+        }
+        if (!w || !h || comp !== 1 || !off) return null;
+        const out = bctx.createImageData(w, h);
+        const src = new Uint8Array(buffer, off);
+        for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+          const s = i * spp;
+          out.data[p] = src[s] || 0;
+          out.data[p + 1] = spp >= 3 ? (src[s + 1] || 0) : (src[s] || 0);
+          out.data[p + 2] = spp >= 3 ? (src[s + 2] || 0) : (src[s] || 0);
+          out.data[p + 3] = spp >= 4 ? src[s + 3] : 255;
+        }
+        return out;
+      }
+
+      function extractEmbeddedJpegFromPDF(bytes) {
+        let start = -1, end = -1;
+        for (let i = 0; i < bytes.length - 3; i++) {
+          if (bytes[i] === 0xFF && bytes[i + 1] === 0xD8 && bytes[i + 2] === 0xFF) { start = i; break; }
+        }
+        if (start === -1) return null;
+        for (let i = bytes.length - 2; i > start + 2; i--) {
+          if (bytes[i] === 0xFF && bytes[i + 1] === 0xD9) { end = i + 2; break; }
+        }
+        return end !== -1 ? new Blob([bytes.subarray(start, end)], { type: 'image/jpeg' }) : null;
+      }
+
+      // ---------- PURE-JS OFFLINE ENCODERS (ALL 9 FORMATS) ----------
+      function canvasToBlob(c, type, q) {
+        return new Promise(res => c.toBlob(res, type, q));
+      }
+
+      function encodeBMP(canvas) {
+        const w = canvas.width, h = canvas.height;
+        const data = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+        const stride = Math.ceil((w * 3) / 4) * 4;
+        const size = stride * h;
+        const buf = new ArrayBuffer(54 + size);
+        const dv = new DataView(buf), u8 = new Uint8Array(buf);
+        dv.setUint16(0, 0x4D42, true); dv.setUint32(2, 54 + size, true);
+        dv.setUint32(10, 54, true); dv.setUint32(14, 40, true);
+        dv.setInt32(18, w, true); dv.setInt32(22, h, true);
+        dv.setUint16(26, 1, true); dv.setUint16(28, 24, true);
+        dv.setUint32(34, size, true); dv.setInt32(38, 2835, true); dv.setInt32(42, 2835, true);
+        for (let y = 0; y < h; y++) {
+          const sy = h - 1 - y; let off = 54 + y * stride;
+          for (let x = 0; x < w; x++) {
+            const i = (sy * w + x) * 4, a = data[i + 3] / 255;
+            u8[off++] = Math.round(data[i + 2] * a + 255 * (1 - a));
+            u8[off++] = Math.round(data[i + 1] * a + 255 * (1 - a));
+            u8[off++] = Math.round(data[i] * a + 255 * (1 - a));
+          }
+        }
+        return new Blob([buf], { type: 'image/bmp' });
+      }
+
+      function encodeTIFF(canvas) {
+        const w = canvas.width, h = canvas.height;
+        const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+        const ifd = 8, extra = 158, xRes = 166, yRes = 174, pixOff = 182;
+        const buf = new ArrayBuffer(pixOff + px.length);
+        const dv = new DataView(buf), u8 = new Uint8Array(buf);
+        dv.setUint16(0, 0x4949, true); dv.setUint16(2, 42, true);
+        dv.setUint32(4, ifd, true); dv.setUint16(ifd, 12, true);
+        let p = ifd + 2;
+        const put = (t, ty, c, v) => {
+          dv.setUint16(p, t, true); dv.setUint16(p + 2, ty, true); dv.setUint32(p + 4, c, true);
+          if (ty === 3 && c === 1) { dv.setUint16(p + 8, v, true); dv.setUint16(p + 10, 0, true); }
+          else dv.setUint32(p + 8, v, true);
+          p += 12;
+        };
+        put(256,4,1,w); put(257,4,1,h); put(258,3,4,extra); put(259,3,1,1);
+        put(262,3,1,2); put(273,4,1,pixOff); put(277,3,1,4); put(278,4,1,h);
+        put(279,4,1,px.length); put(282,5,1,xRes); put(283,5,1,yRes); put(338,3,1,2);
+        dv.setUint32(p, 0, true);
+        for (let i = 0; i < 4; i++) dv.setUint16(extra + i * 2, 8, true);
+        dv.setUint32(xRes, 72, true); dv.setUint32(xRes + 4, 1, true);
+        dv.setUint32(yRes, 72, true); dv.setUint32(yRes + 4, 1, true);
+        u8.set(px, pixOff);
+        return new Blob([buf], { type: 'image/tiff' });
+      }
+
+      function encodeGIF(canvas) {
+        const w = canvas.width, h = canvas.height;
+        const raw = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+        const pal = new Uint8Array(768);
+        let idx = 0;
+        for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++) {
+          pal[idx * 3] = r * 51; pal[idx * 3 + 1] = g * 51; pal[idx * 3 + 2] = b * 51; idx++;
+        }
+        for (let i = 0; i < 40; i++) {
+          const v = Math.round((i / 39) * 255);
+          pal[idx * 3] = v; pal[idx * 3 + 1] = v; pal[idx * 3 + 2] = v; idx++;
+        }
+        const indices = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          const a = raw[i * 4 + 3] / 255;
+          const r = raw[i * 4] * a + 255 * (1 - a);
+          const g = raw[i * 4 + 1] * a + 255 * (1 - a);
+          const b = raw[i * 4 + 2] * a + 255 * (1 - a);
+          if (Math.abs(r - g) < 12 && Math.abs(g - b) < 12) {
+            indices[i] = 216 + Math.round(((r + g + b) / 765) * 39);
+          } else {
+            indices[i] = Math.round(r / 51) * 36 + Math.round(g / 51) * 6 + Math.round(b / 51);
+          }
+        }
+        const out = [0x47,0x49,0x46,0x38,0x39,0x61, w&255,(w>>8)&255, h&255,(h>>8)&255, 0xF7,0,0];
+        for (let i = 0; i < 768; i++) out.push(pal[i]);
+        out.push(0x2C,0,0,0,0, w&255,(w>>8)&255, h&255,(h>>8)&255, 0, 8);
+        let codeSize = 9, nextCode = 258, dict = new Map(), bitBuf = 0, bitCnt = 0;
+        const sub = [];
+        const flush = () => { if (sub.length) { out.push(sub.length, ...sub); sub.length = 0; } };
+        const write = (c) => {
+          bitBuf |= c << bitCnt; bitCnt += codeSize;
+          while (bitCnt >= 8) { sub.push(bitBuf & 255); bitBuf >>= 8; bitCnt -= 8; if (sub.length === 255) flush(); }
+        };
+        write(256);
+        let prefix = indices[0];
+        for (let i = 1; i < indices.length; i++) {
+          const k = indices[i], key = (prefix << 8) | k, f = dict.get(key);
+          if (f !== undefined) prefix = f;
+          else {
+            write(prefix);
+            if (nextCode < 4096) { dict.set(key, nextCode++); if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++; }
+            else { write(256); dict.clear(); codeSize = 9; nextCode = 258; }
+            prefix = k;
+          }
+        }
+        write(prefix); write(257);
+        if (bitCnt > 0) sub.push(bitBuf & 255);
+        flush(); out.push(0, 0x3B);
+        return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+      }
+
+      async function encodeICO(srcCanvas, size) {
+        const s = Math.min(size / srcCanvas.width, size / srcCanvas.height);
+        const tw = Math.max(1, Math.round(srcCanvas.width * s));
+        const th = Math.max(1, Math.round(srcCanvas.height * s));
+        const c = document.createElement('canvas'); c.width = size; c.height = size;
+        const cctx = c.getContext('2d');
+        cctx.imageSmoothingQuality = 'high';
+        cctx.drawImage(srcCanvas, Math.floor((size - tw) / 2), Math.floor((size - th) / 2), tw, th);
+        const png = new Uint8Array(await (await canvasToBlob(c, 'image/png')).arrayBuffer());
+        const buf = new ArrayBuffer(22 + png.length), dv = new DataView(buf), u8 = new Uint8Array(buf);
+        dv.setUint16(0,0,true); dv.setUint16(2,1,true); dv.setUint16(4,1,true);
+        u8[6] = size >= 256 ? 0 : size; u8[7] = size >= 256 ? 0 : size;
+        dv.setUint16(10,1,true); dv.setUint16(12,32,true);
+        dv.setUint32(14,png.length,true); dv.setUint32(18,22,true);
+        u8.set(png, 22);
+        return new Blob([buf], { type: 'image/x-icon' });
+      }
+
+      async function encodePDF(canvas, q) {
+        const jpg = new Uint8Array(await (await canvasToBlob(canvas, 'image/jpeg', q)).arrayBuffer());
+        const w = canvas.width, h = canvas.height;
+        const ptW = Math.round(w * 0.75 * 100) / 100, ptH = Math.round(h * 0.75 * 100) / 100;
+        const enc = new TextEncoder(), chunks = [], offsets = [0];
+        let off = 0;
+        const addS = s => { const b = enc.encode(s); chunks.push(b); off += b.length; };
+        const addB = b => { chunks.push(b); off += b.length; };
+        addS('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+        offsets.push(off); addS('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.push(off); addS('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        offsets.push(off); addS(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+        offsets.push(off); addS(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+        addB(jpg); addS('\nendstream\nendobj\n');
+        const cs = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im0 Do Q`;
+        offsets.push(off); addS(`5 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+        const xref = off;
+        addS('xref\n0 6\n0000000000 65535 f \n');
+        for (let i = 1; i <= 5; i++) addS(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        addS(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      function encodeSVG(canvas) {
+        const w = canvas.width, h = canvas.height;
+        const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n  <image width="${w}" height="${h}" href="${canvas.toDataURL('image/png')}" />\n</svg>`;
+        return new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      }
+
+      async function performExport() {
+        const fmt = state.targetFormat;
+        const q = parseFloat(document.getElementById('expQualitySel').value) || 0.95;
+        const outW = Math.max(16, Math.min(8000, parseInt(document.getElementById('expW').value, 10) || baseCanvas.width));
+        const outH = Math.max(16, Math.min(8000, parseInt(document.getElementById('expH').value, 10) || baseCanvas.height));
+
+        const expCanvas = document.createElement('canvas');
+        expCanvas.width = outW; expCanvas.height = outH;
+        const ectx = expCanvas.getContext('2d', { willReadFrequently: true });
+        if (['jpeg', 'pdf', 'bmp'].includes(fmt)) {
+          ectx.fillStyle = '#ffffff';
+          ectx.fillRect(0, 0, outW, outH);
+        }
+        renderComposite(ectx, outW, outH);
+
+        let blob = null;
+        const ext = fmt === 'jpeg' ? 'jpg' : fmt;
+        if (fmt === 'png') blob = await canvasToBlob(expCanvas, 'image/png');
+        else if (fmt === 'jpeg') blob = await canvasToBlob(expCanvas, 'image/jpeg', q);
+        else if (fmt === 'webp') blob = await canvasToBlob(expCanvas, 'image/webp', q);
+        else if (fmt === 'bmp') blob = encodeBMP(expCanvas);
+        else if (fmt === 'tiff') blob = encodeTIFF(expCanvas);
+        else if (fmt === 'gif') blob = encodeGIF(expCanvas);
+        else if (fmt === 'ico') blob = await encodeICO(expCanvas, parseInt(document.getElementById('expIcoSize').value, 10) || 256);
+        else if (fmt === 'pdf') blob = await encodePDF(expCanvas, q);
+        else if (fmt === 'svg') blob = encodeSVG(expCanvas);
+
+        const outName = `${state.fileName}_edited.${ext}`;
+        if (window.AndroidDownloader && typeof window.AndroidDownloader.saveBase64File === 'function') {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            window.AndroidDownloader.saveBase64File(reader.result, outName, blob.type || 'application/octet-stream');
+          };
+          reader.readAsDataURL(blob);
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = outName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+        document.getElementById('exportModal').classList.remove('open');
+        showToast(`${fmt.toUpperCase()} ফাইল সফলভাবে সেভ হয়েছে!`);
+      }
+
+      // ---------- TOOL SWITCHING ----------
+      function setTool(tool) {
+        state.tool = tool;
+        state.cropRect = null;
+        document.getElementById('btnApplyCrop').style.display = 'none';
+        ['toolSelect', 'toolDrawBox', 'toolBrush', 'toolCrop'].forEach(id => {
+          document.getElementById(id).classList.toggle('active', id === 'tool' + tool.charAt(0).toUpperCase() + tool.slice(1));
+        });
+        overlayCanvas.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+        const hints = {
+          select: 'যেকোনো চিহ্নিত লেখার বক্সে ক্লিক করে সরাসরি পরিবর্তন বা রিমুভ করুন',
+          drawBox: 'যেকোনো লেখার চারপাশে বক্স টানুন — তারপর নতুন লেখা লিখুন বা মুছুন',
+          brush: 'যে লেখা বা দাগ মুছতে চান তার ওপর ব্রাশ চালান',
+          crop: 'ছবির যে অংশ রাখতে চান তা টেনে সিলেক্ট করুন'
+        };
+        document.getElementById('stageStatus').textContent = hints[tool];
+        renderOverlay();
+      }
+
+      function resetFilterInputs() {
+        document.getElementById('slBright').value = 100; document.getElementById('lblBright').textContent = '100%';
+        document.getElementById('slContrast').value = 100; document.getElementById('lblContrast').textContent = '100%';
+        document.getElementById('slSat').value = 100; document.getElementById('lblSat').textContent = '100%';
+      }
+
+      // ---------- WIRE ALL CONTROLS ----------
+      document.getElementById('toolSelect').addEventListener('click', () => setTool('select'));
+      document.getElementById('toolDrawBox').addEventListener('click', () => setTool('drawBox'));
+      document.getElementById('toolBrush').addEventListener('click', () => setTool('brush'));
+      document.getElementById('toolCrop').addEventListener('click', () => {
+        setTool('crop');
+        document.querySelector('[data-pane="image"]').click();
+      });
+
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) handleUpload(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('btnSample').addEventListener('click', loadSampleDocument);
+      document.getElementById('btnRescan').addEventListener('click', () => {
+        scanTextRegions();
+        pushHistory();
+        showToast('ডকুমেন্ট পুনরায় স্ক্যান করা হয়েছে!');
+      });
+
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (state.historyIdx > 0) { state.historyIdx--; restoreHistory(state.history[state.historyIdx]); updateHistoryButtons(); }
+      });
+      document.getElementById('btnRedo').addEventListener('click', () => {
+        if (state.historyIdx < state.history.length - 1) { state.historyIdx++; restoreHistory(state.history[state.historyIdx]); updateHistoryButtons(); }
+      });
+
+      document.getElementById('btnToggleBoxes').addEventListener('click', (e) => {
+        state.showBoxes = !state.showBoxes;
+        e.currentTarget.textContent = state.showBoxes ? 'বক্স দেখান' : 'বক্স লুকানো';
+        renderOverlay();
+      });
+
+      const cmpBtn = document.getElementById('btnCompare');
+      cmpBtn.addEventListener('pointerdown', () => { state.comparing = true; renderComposite(); });
+      cmpBtn.addEventListener('pointerup', () => { state.comparing = false; renderComposite(); });
+      cmpBtn.addEventListener('pointerleave', () => { if (state.comparing) { state.comparing = false; renderComposite(); } });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(2.5, Number((state.zoom + 0.15).toFixed(2))); applyZoom(); });
+      document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.25, Number((state.zoom - 0.15).toFixed(2))); applyZoom(); });
+
+      // Replacement Text OK & Live Preview
+      function applyReplacementText(commitHistory = true) {
+        const box = getSelectedBox();
+        if (!box) return;
+        const val = document.getElementById('replacementInput').value;
+        box.text = val;
+        box.edited = true;
+        box.erased = val.trim() === '';
+        renderComposite();
+        syncInspectorToSelection();
+        if (commitHistory) {
+          pushHistory();
+          showToast(box.erased ? 'লেখাটি রিমুভ করা হয়েছে!' : 'লেখাটি অরিজিনালের মতো প্রতিস্থাপন হয়েছে!');
+        }
+      }
+
+      document.getElementById('replacementInput').addEventListener('input', () => {
+        const box = getSelectedBox();
+        if (!box) return;
+        box.text = document.getElementById('replacementInput').value;
+        box.edited = true;
+        box.erased = box.text.trim() === '';
+        renderComposite();
+      });
+      document.getElementById('replacementInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyReplacementText(true);
+      });
+      document.getElementById('btnApplyReplace').addEventListener('click', () => applyReplacementText(true));
+
+      document.getElementById('btnEraseOnly').addEventListener('click', () => {
+        const box = getSelectedBox();
+        if (!box) return;
+        document.getElementById('replacementInput').value = '';
+        box.text = '';
+        box.edited = true;
+        box.erased = true;
+        renderComposite();
+        syncInspectorToSelection();
+        pushHistory();
+        showToast('নির্বাচিত লেখাটি পরিষ্কারভাবে মুছে ফেলা হয়েছে!');
+      });
+
+      document.getElementById('btnAddText').addEventListener('click', () => {
+        const w = 260, h = 42;
+        const nb = createTextBoxObject(Math.round(baseCanvas.width / 2 - w / 2), Math.round(baseCanvas.height / 2 - h / 2), w, h, 'নতুন লেখা', true);
+        state.boxes.push(nb);
+        selectBox(nb.id);
+        setTool('select');
+        renderComposite();
+        pushHistory();
+        document.getElementById('replacementInput').focus();
+        showToast('নতুন টেক্সট যোগ হয়েছে — টেনে যেকোনো জায়গায় সরান!');
+      });
+
+      // Sub-tabs
+      document.querySelectorAll('.sub-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.sub-pane').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('pane-' + tab.dataset.pane).classList.add('active');
+        });
+      });
+
+      // Style/Font/Effects/Box bindings
+      function mutateSelectedStyle(fn) {
+        const box = getSelectedBox();
+        if (!box) return;
+        fn(box.style, box);
+        if (!box.edited && !box.erased) {
+          box.edited = true;
+          box.text = document.getElementById('replacementInput').value || box.originalHint || '';
+        }
+        renderComposite();
+      }
+
+      document.getElementById('slFontSize').addEventListener('input', (e) => {
+        document.getElementById('lblFontSize').textContent = e.target.value + 'px';
+        mutateSelectedStyle(st => st.fontSize = parseInt(e.target.value, 10));
+      });
+      document.getElementById('inpFontColor').addEventListener('input', (e) => mutateSelectedStyle(st => st.color = e.target.value));
+      document.getElementById('selFontFamily').addEventListener('change', (e) => mutateSelectedStyle(st => st.fontFamily = e.target.value));
+      document.getElementById('btnBold').addEventListener('click', (e) => {
+        e.currentTarget.classList.toggle('active');
+        mutateSelectedStyle(st => st.bold = e.currentTarget.classList.contains('active'));
+      });
+      document.getElementById('btnItalic').addEventListener('click', (e) => {
+        e.currentTarget.classList.toggle('active');
+        mutateSelectedStyle(st => st.italic = e.currentTarget.classList.contains('active'));
+      });
+      document.getElementById('btnRestoreBox').addEventListener('click', () => {
+        const box = getSelectedBox();
+        if (!box || box.isNew) return;
+        box.edited = false; box.erased = false; box.text = '';
+        syncInspectorToSelection(); renderComposite(); pushHistory();
+        showToast('বক্সটি আগের অবস্থায় ফিরিয়ে আনা হয়েছে।');
+      });
+      document.getElementById('btnPickColor').addEventListener('click', (e) => {
+        state.pickingColor = !state.pickingColor;
+        e.currentTarget.classList.toggle('active', state.pickingColor);
+        overlayCanvas.style.cursor = state.pickingColor ? 'crosshair' : 'default';
+        if (state.pickingColor) showToast('ছবির যেকোনো লেখার ওপর ক্লিক করে রঙ নিন।');
+      });
+
+      document.querySelectorAll('[data-align]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-align]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          mutateSelectedStyle(st => st.align = btn.dataset.align);
+        });
+      });
+
+      document.getElementById('slOpacity').addEventListener('input', (e) => {
+        document.getElementById('lblOpacity').textContent = e.target.value + '%';
+        mutateSelectedStyle(st => st.opacity = parseInt(e.target.value, 10) / 100);
+      });
+      document.getElementById('slRotate').addEventListener('input', (e) => {
+        document.getElementById('lblRotate').textContent = e.target.value + '°';
+        mutateSelectedStyle(st => st.rotate = parseFloat(e.target.value));
+      });
+      document.getElementById('slOffsetY').addEventListener('input', (e) => {
+        document.getElementById('lblOffsetY').textContent = e.target.value + 'px';
+        mutateSelectedStyle(st => st.offsetY = parseInt(e.target.value, 10));
+      });
+      document.getElementById('slBlur').addEventListener('input', (e) => {
+        document.getElementById('lblBlur').textContent = e.target.value + 'px';
+        mutateSelectedStyle(st => st.blur = parseFloat(e.target.value));
+      });
+      document.getElementById('slGrain').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        document.getElementById('lblGrain').textContent = ['বন্ধ', 'স্বাভাবিক', 'মাঝারি', 'বেশি'][v];
+        mutateSelectedStyle(st => st.grain = v);
+      });
+      document.getElementById('selBlend').addEventListener('change', (e) => mutateSelectedStyle(st => st.blend = e.target.value));
+      document.getElementById('slBrushSize').addEventListener('input', (e) => {
+        state.brushSize = parseInt(e.target.value, 10);
+        document.getElementById('lblBrushSize').textContent = state.brushSize + 'px';
+      });
+      document.getElementById('selFillMode').addEventListener('change', (e) => mutateSelectedStyle(st => st.fillMode = e.target.value));
+      document.getElementById('slPadding').addEventListener('input', (e) => {
+        document.getElementById('lblPadding').textContent = e.target.value + 'px';
+        mutateSelectedStyle(st => st.padding = parseInt(e.target.value, 10));
+      });
+      document.getElementById('btnDeleteBox').addEventListener('click', () => {
+        if (!state.selectedId) return;
+        state.boxes = state.boxes.filter(b => b.id !== state.selectedId);
+        selectBox(null); renderComposite(); pushHistory();
+        showToast('বক্সটি মুছে ফেলা হয়েছে।');
+      });
+
+      // Image pane controls
+      function bakeEditsAndTransform(fn) {
+        // Bake current text edits onto base before geometry change
+        renderComposite(bctx, baseCanvas.width, baseCanvas.height);
+        state.boxes = []; state.selectedId = null;
+        fn();
+        mainCanvas.width = baseCanvas.width; mainCanvas.height = baseCanvas.height;
+        overlayCanvas.width = baseCanvas.width; overlayCanvas.height = baseCanvas.height;
+        scanTextRegions();
+        pushHistory();
+        fitCanvasToViewport();
+        renderComposite();
+      }
+
+      document.getElementById('btnRotL').addEventListener('click', () => bakeEditsAndTransform(() => {
+        const w = baseCanvas.width, h = baseCanvas.height;
+        const t = document.createElement('canvas'); t.width = h; t.height = w;
+        const tc = t.getContext('2d'); tc.translate(h / 2, w / 2); tc.rotate(-Math.PI / 2); tc.drawImage(baseCanvas, -w / 2, -h / 2);
+        baseCanvas.width = h; baseCanvas.height = w; bctx.drawImage(t, 0, 0);
+      }));
+      document.getElementById('btnRotR').addEventListener('click', () => bakeEditsAndTransform(() => {
+        const w = baseCanvas.width, h = baseCanvas.height;
+        const t = document.createElement('canvas'); t.width = h; t.height = w;
+        const tc = t.getContext('2d'); tc.translate(h / 2, w / 2); tc.rotate(Math.PI / 2); tc.drawImage(baseCanvas, -w / 2, -h / 2);
+        baseCanvas.width = h; baseCanvas.height = w; bctx.drawImage(t, 0, 0);
+      }));
+      document.getElementById('btnFlipH').addEventListener('click', () => bakeEditsAndTransform(() => {
+        const w = baseCanvas.width, h = baseCanvas.height;
+        const t = document.createElement('canvas'); t.width = w; t.height = h;
+        const tc = t.getContext('2d'); tc.translate(w, 0); tc.scale(-1, 1); tc.drawImage(baseCanvas, 0, 0);
+        bctx.clearRect(0, 0, w, h); bctx.drawImage(t, 0, 0);
+      }));
+      document.getElementById('btnApplyCrop').addEventListener('click', () => {
+        if (!state.cropRect || state.cropRect.w < 16 || state.cropRect.h < 16) return;
+        const { x, y, w, h } = state.cropRect;
+        bakeEditsAndTransform(() => {
+          const cropped = bctx.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+          baseCanvas.width = cropped.width; baseCanvas.height = cropped.height;
+          bctx.putImageData(cropped, 0, 0);
+        });
+        setTool('select');
+        showToast('ছবি ক্রপ সম্পন্ন হয়েছে!');
+      });
+
+      ['slBright', 'slContrast', 'slSat'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          state.filters.bright = parseInt(document.getElementById('slBright').value, 10);
+          state.filters.contrast = parseInt(document.getElementById('slContrast').value, 10);
+          state.filters.sat = parseInt(document.getElementById('slSat').value, 10);
+          document.getElementById('lblBright').textContent = state.filters.bright + '%';
+          document.getElementById('lblContrast').textContent = state.filters.contrast + '%';
+          document.getElementById('lblSat').textContent = state.filters.sat + '%';
+          renderComposite();
+        });
+      });
+      document.getElementById('btnResetFilters').addEventListener('click', () => {
+        state.filters = { bright: 100, contrast: 100, sat: 100 };
+        resetFilterInputs();
+        renderComposite();
+      });
+      document.getElementById('btnSharpen').addEventListener('click', () => {
+        const w = baseCanvas.width, h = baseCanvas.height;
+        const src = bctx.getImageData(0, 0, w, h), out = bctx.createImageData(w, h);
+        const s = src.data, d = out.data, k = [0,-0.45,0,-0.45,2.8,-0.45,0,-0.45,0];
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              let v = 0, ki = 0;
+              for (let ky = -1; ky <= 1; ky++) for (let kx = -1; kx <= 1; kx++) v += s[((y + ky) * w + (x + kx)) * 4 + c] * k[ki++];
+              d[idx + c] = Math.max(0, Math.min(255, Math.round(v)));
+            }
+            d[idx + 3] = s[idx + 3];
+          }
+        }
+        bctx.putImageData(out, 0, 0);
+        pushHistory(); renderComposite();
+        showToast('শার্পনেস বাড়ানো হয়েছে!');
+      });
+
+      // Export Modal wiring
+      const exportModal = document.getElementById('exportModal');
+      document.getElementById('btnOpenExport').addEventListener('click', () => {
+        document.getElementById('expW').value = baseCanvas.width;
+        document.getElementById('expH').value = baseCanvas.height;
+        exportModal.classList.add('open');
+      });
+      document.getElementById('btnCloseExport').addEventListener('click', () => exportModal.classList.remove('open'));
+      document.getElementById('btnCancelExport').addEventListener('click', () => exportModal.classList.remove('open'));
+      exportModal.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.classList.remove('open'); });
+
+      document.querySelectorAll('.fmt-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.fmt-chip').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.targetFormat = btn.dataset.fmt;
+          document.getElementById('expFormatInfo').textContent = fmtInfoMap[state.targetFormat];
+          document.getElementById('expQualityWrap').style.display = ['jpeg', 'webp', 'pdf'].includes(state.targetFormat) ? 'flex' : 'none';
+          document.getElementById('expIcoWrap').style.display = state.targetFormat === 'ico' ? 'flex' : 'none';
+        });
+      });
+
+      document.getElementById('expW').addEventListener('input', (e) => {
+        const w = parseInt(e.target.value, 10);
+        if (document.getElementById('expLockAspect').checked && w > 0) {
+          document.getElementById('expH').value = Math.max(16, Math.round((w * baseCanvas.height) / baseCanvas.width));
+        }
+      });
+      document.getElementById('expH').addEventListener('input', (e) => {
+        const h = parseInt(e.target.value, 10);
+        if (document.getElementById('expLockAspect').checked && h > 0) {
+          document.getElementById('expW').value = Math.max(16, Math.round((h * baseCanvas.width) / baseCanvas.height));
+        }
+      });
+      document.getElementById('btnDoExport').addEventListener('click', performExport);
+
+      // Drag & drop on canvas
+      const scrollEl = document.getElementById('canvasScroll');
+      scrollEl.addEventListener('dragover', (e) => e.preventDefault());
+      scrollEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer.files[0]) handleUpload(e.dataTransfer.files[0]);
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); document.getElementById('btnUndo').click(); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); document.getElementById('btnRedo').click(); }
+      });
+
+      // Boot
+      loadSampleDocument();
+    })();
+  </script>
+</body>
+</html>
